@@ -2,7 +2,7 @@ use rustengan::*;
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
-use std::io::{StdoutLock, Write};
+use std::io::StdoutLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
@@ -37,7 +37,7 @@ impl Node<(), Payload> for UniqueNode {
             panic!("got injected event when there's no event injection");
         };
 
-        let mut reply = input.into_reply(Some(&mut self.id));
+        let mut reply = input.into_reply(self.node.clone(), Some(&mut self.id));
         match reply.body.payload {
             Payload::Generate => {
                 let guid = format!("{}-{}", self.node, self.id);

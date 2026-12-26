@@ -2,7 +2,7 @@ use rustengan::*;
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
-use std::io::{StdoutLock, Write};
+use std::io::StdoutLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
@@ -13,16 +13,20 @@ enum Payload {
 }
 
 struct EchoNode {
+    node: String,
     id: usize,
 }
 
 impl Node<(), Payload> for EchoNode {
     fn from_init(
         _state: (),
-        _init: Init,
+        init: Init,
         _tx: std::sync::mpsc::Sender<Event<Payload>>,
     ) -> anyhow::Result<Self> {
-        Ok(EchoNode { id: 1 })
+        Ok(EchoNode {
+            node: init.node_id,
+            id: 1,
+        })
     }
 
     fn step(&mut self, input: Event<Payload>, output: &mut StdoutLock) -> anyhow::Result<()> {
@@ -30,7 +34,7 @@ impl Node<(), Payload> for EchoNode {
             panic!("got injected event when there's no event injection");
         };
 
-        let mut reply = input.into_reply(Some(&mut self.id));
+        let mut reply = input.into_reply(self.node.clone(), Some(&mut self.id));
         match reply.body.payload {
             Payload::Echo { echo } => {
                 reply.body.payload = Payload::EchoOk { echo };

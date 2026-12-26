@@ -5,7 +5,7 @@ use rand::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
-    io::{StdoutLock, Write},
+    io::StdoutLock,
     time::Duration,
 };
 
@@ -53,7 +53,7 @@ impl Node<(), Payload, InjectedPayload> for BroadcastNode {
             // TODO: handle EOF signal
             loop {
                 std::thread::sleep(Duration::from_millis(300));
-                if let Err(_) = tx.send(Event::Injected(InjectedPayload::Gossip)) {
+                if tx.send(Event::Injected(InjectedPayload::Gossip)).is_err() {
                     break;
                 }
             }
@@ -117,7 +117,7 @@ impl Node<(), Payload, InjectedPayload> for BroadcastNode {
                 }
             },
             Event::Message(input) => {
-                let mut reply = input.into_reply(Some(&mut self.id));
+                let mut reply = input.into_reply(self.node.clone(), Some(&mut self.id));
                 match reply.body.payload {
                     Payload::Gossip { seen } => {
                         self.known
